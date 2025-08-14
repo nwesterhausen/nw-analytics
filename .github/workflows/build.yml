@@ -55,4 +55,4 @@ jobs:
         # The '--no-cache' and '--pull' flags ensure we are testing a clean build.
         # The '--dry-run' flag means it will only validate the build process without creating images.
         # Note: This requires Docker to be available on the runner, which it is by default.
-        run: docker-compose --file docker-compose.yml build --no-cache --pull
+        run: docker compose --file docker-compose.yml build --no-cache --pull
