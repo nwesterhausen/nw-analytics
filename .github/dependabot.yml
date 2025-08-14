@@ -1,0 +1,52 @@
+# Configuration for Dependabot security and version updates.
+
+version: 2
+updates:
+  # --- GitHub Actions Workflows ---
+  # Keep GitHub Actions used in your workflows up to date.
+  - package-ecosystem: "github-actions"
+    directory: "/" # Location of your .github/workflows directory
+    schedule:
+      interval: "weekly"
+    labels:
+      - "github-actions"
+      - "dependencies"
+      - "dependabot"
+    open-pull-requests-limit: 5
+
+  # --- Go Modules for the API service ---
+  - package-ecosystem: "gomod"
+    directory: "/api" # Location of package manifests
+    schedule:
+      interval: "weekly"
+    # Add labels to Go module PRs for better organization.
+    labels:
+      - "go"
+      - "dependencies"
+      - "dependabot"
+    # Allow up to 5 open PRs for Go dependencies.
+    open-pull-requests-limit: 5
+
+  # --- Go Modules for the Worker service ---
+  - package-ecosystem: "gomod"
+    directory: "/worker" # Location of package manifests
+    schedule:
+      interval: "weekly"
+    labels:
+      - "go"
+      - "dependencies"
+      - "dependabot"
+    open-pull-requests-limit: 5
+
+  # --- Docker image versions in docker-compose.yml ---
+  - package-ecosystem: "docker"
+    directory: "/" # Location of the docker-compose.yml file
+    schedule:
+      interval: "weekly"
+    # Add labels to Docker PRs.
+    labels:
+      - "docker"
+      - "dependencies"
+      - "dependabot"
+    # Allow up to 5 open PRs for Docker images.
+    open-pull-requests-limit: 5

@@ -1,0 +1,20 @@
+# caddy/Caddyfile
+# This file configures the Caddy reverse proxy.
+
+# Use the ENDPOINT_URL from the .env file as the site address.
+{$ENDPOINT_URL} {
+    # Configure automatic HTTPS using the DNS-01 challenge with Cloudflare.
+    # Caddy will use the CLOUDFLARE_API_TOKEN environment variable.
+    tls {
+        dns cloudflare {$CLOUDFLARE_API_TOKEN}
+    }
+
+    # Log configuration
+    log {
+        output stdout
+        format console
+    }
+
+    # Reverse proxy all requests to the 'api' service on port 8080.
+    reverse_proxy api:8080
+}

@@ -1,0 +1,97 @@
+services:
+  # 1. Caddy Reverse Proxy
+  caddy:
+    image: caddy:2.7-builder
+    container_name: caddy-proxy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+    env_file:
+      - ./.env
+    command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+
+  # 2. PostgreSQL Database Service
+  postgres:
+    image: postgres:14-alpine
+    container_name: analytics-db
+    restart: always
+    environment:
+      POSTGRES_USER: myuser
+      POSTGRES_PASSWORD: mypassword
+      POSTGRES_DB: analytics
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # Use the standard PostgreSQL health check command.
+      test: ["CMD-SHELL", "pg_isready -U myuser -d analytics"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 3. RabbitMQ Message Queue Service
+  rabbitmq:
+    image: rabbitmq:3.11-management-alpine
+    container_name: rabbitmq
+    ports:
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # 4. API Ingestion Service (Go)
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: analytics-api
+    restart: always
+    env_file:
+      - ./.env
+    environment:
+      RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672/"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      # Check the /health endpoint inside the container.
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # 5. Database Worker Service (Go)
+  worker:
+    build:
+      context: ./worker
+      dockerfile: Dockerfile
+    container_name: analytics-worker
+    restart: always
+    environment:
+      RABBITMQ_URL: "amqp://guest:guest@rabbitmq:5672/"
+      DATABASE_URL: "postgres://myuser:mypassword@postgres:5432/analytics?sslmode=disable"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Check the /health endpoint on the worker's internal port.
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8081/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  postgres_data:
+  caddy_data:

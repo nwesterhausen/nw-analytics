@@ -1,0 +1,58 @@
+# This GitHub Actions workflow runs checks on the Go services and Docker setup.
+# It is a required check for Dependabot auto-merging.
+
+name: Build and Validate
+
+# Trigger the workflow on pushes to the main branch and on every pull request.
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  # --- Job 1: Build the API Service ---
+  build-api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25' # Match the version from your Dockerfile
+
+      - name: Build API
+        # Run the build command from within the 'api' directory.
+        run: cd api && go build -v .
+
+  # --- Job 2: Build the Worker Service ---
+  build-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25' # Match the version from your Dockerfile
+
+      - name: Build Worker
+        # Run the build command from within the 'worker' directory.
+        run: cd worker && go build -v .
+
+  # --- Job 3: Validate Docker Compose ---
+  validate-docker-compose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Validate Docker Compose file
+        # This command attempts to build the images defined in the docker-compose file.
+        # The '--no-cache' and '--pull' flags ensure we are testing a clean build.
+        # The '--dry-run' flag means it will only validate the build process without creating images.
+        # Note: This requires Docker to be available on the runner, which it is by default.
+        run: docker-compose --file docker-compose.yml build --no-cache --pull
